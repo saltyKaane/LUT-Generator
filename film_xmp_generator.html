@@ -1,0 +1,1270 @@
+<!-- This is a simple tool meant to generate cube files for LUTs -->
+        .control-group {
+            margin-bottom: 15px;
+        }
+        .control-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            font-size: 13px;
+            color: #aaa;
+        }
+        .control-group input[type="range"] {
+            height: 6px;
+            border-radius: 3px;
+            background: #3a3a3a;
+            outline: none;
+            -webkit-appearance: none;
+        }
+        .control-group input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #ff6b35;
+            cursor: pointer;
+        }
+        .control-group input[type="range"]::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #ff6b35;
+            cursor: pointer;
+            border: none;
+        }<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Film Stock XMP Generator</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #0f0f0f;
+            color: #e0e0e0;
+        }
+        h1 { color: #ff6b35; margin-bottom: 10px; }
+        .subtitle { color: #888; margin-bottom: 30px; }
+        .container {
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            gap: 20px;
+        }
+        .sidebar {
+            background: #1a1a1a;
+            padding: 20px;
+            border-radius: 8px;
+            height: fit-content;
+        }
+        .main-content {
+            background: #1a1a1a;
+            padding: 20px;
+            border-radius: 8px;
+        }
+        .preset-section { margin-bottom: 25px; }
+        .preset-section h3 {
+            color: #ff6b35;
+            margin-bottom: 12px;
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .preset-btn {
+            width: 100%;
+            background: #2a2a2a;
+            color: #e0e0e0;
+            border: 2px solid #3a3a3a;
+            padding: 12px 15px;
+            margin-bottom: 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.2s;
+            font-size: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .preset-btn:hover {
+            background: #3a3a3a;
+            border-color: #ff6b35;
+        }
+        .preset-btn.active {
+            background: #ff6b35;
+            border-color: #ff6b35;
+            color: white;
+        }
+        .preset-speed {
+            font-size: 11px;
+            opacity: 0.7;
+        }
+        .film-description {
+            background: #2a2a2a;
+            padding: 20px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            font-size: 14px;
+            line-height: 1.8;
+            color: #bbb;
+        }
+        .film-description h2 {
+            color: #ff6b35;
+            margin-top: 0;
+            font-size: 20px;
+        }
+        .characteristics {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-top: 15px;
+        }
+        .char-item {
+            background: #1a1a1a;
+            padding: 12px;
+            border-radius: 4px;
+        }
+        .char-label {
+            font-size: 11px;
+            color: #888;
+            text-transform: uppercase;
+            margin-bottom: 4px;
+        }
+        .char-value {
+            font-size: 14px;
+            color: #ff6b35;
+            font-weight: bold;
+        }
+        .btn {
+            background: #ff6b35;
+            color: white;
+            border: none;
+            padding: 16px 36px;
+            font-size: 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+            margin: 10px 10px 0 0;
+        }
+        .btn:hover {
+            background: #ff5722;
+            transform: translateY(-2px);
+        }
+        .btn:disabled {
+            background: #3a3a3a;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .btn-secondary {
+            background: #2a2a2a;
+            border: 2px solid #3a3a3a;
+        }
+        .btn-secondary:hover {
+            background: #3a3a3a;
+            border-color: #ff6b35;
+        }
+        .info-box {
+            background: #2a2a2a;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+            border-left: 4px solid #ff6b35;
+            font-size: 14px;
+            line-height: 1.8;
+        }
+        .info-box h3 {
+            margin-top: 0;
+            color: #ff6b35;
+        }
+        .status {
+            background: #1e4620;
+            color: #6ee76e;
+            padding: 15px;
+            border-radius: 6px;
+            margin: 20px 0;
+            font-size: 14px;
+            border-left: 4px solid #4caf50;
+        }
+        code {
+            background: #1a1a1a;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 12px;
+        }
+        .multi-select-info {
+            background: #2a3a2a;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            font-size: 13px;
+            color: #aaa;
+        }
+        @media (max-width: 768px) {
+            .container { grid-template-columns: 1fr; }
+            .characteristics { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <h1>Film Stock XMP Profile Generator</h1>
+    <p class="subtitle">Generate authentic Lightroom XMP presets based on classic film stocks</p>
+
+    <div class="container">
+        <div class="sidebar">
+            <div class="multi-select-info">
+                💡 Hold Ctrl/Cmd to select multiple films for batch export
+            </div>
+
+            <div class="preset-section">
+                <h3>Color Negative</h3>
+                <button class="preset-btn" data-preset="portra400">
+                    <span>Kodak Portra 400</span>
+                    <span class="preset-speed">ISO 400</span>
+                </button>
+                <button class="preset-btn" data-preset="portra160">
+                    <span>Kodak Portra 160</span>
+                    <span class="preset-speed">ISO 160</span>
+                </button>
+                <button class="preset-btn" data-preset="portra800">
+                    <span>Kodak Portra 800</span>
+                    <span class="preset-speed">ISO 800</span>
+                </button>
+                <button class="preset-btn" data-preset="ektar100">
+                    <span>Kodak Ektar 100</span>
+                    <span class="preset-speed">ISO 100</span>
+                </button>
+                <button class="preset-btn" data-preset="gold200">
+                    <span>Kodak Gold 200</span>
+                    <span class="preset-speed">ISO 200</span>
+                </button>
+                <button class="preset-btn" data-preset="ultramax400">
+                    <span>Kodak UltraMax 400</span>
+                    <span class="preset-speed">ISO 400</span>
+                </button>
+                <button class="preset-btn" data-preset="superia400">
+                    <span>Fuji Superia 400</span>
+                    <span class="preset-speed">ISO 400</span>
+                </button>
+                <button class="preset-btn" data-preset="pro400h">
+                    <span>Fuji Pro 400H</span>
+                    <span class="preset-speed">ISO 400</span>
+                </button>
+            </div>
+
+            <div class="preset-section">
+                <h3>Slide Film</h3>
+                <button class="preset-btn" data-preset="velvia50">
+                    <span>Fuji Velvia 50</span>
+                    <span class="preset-speed">ISO 50</span>
+                </button>
+                <button class="preset-btn" data-preset="velvia100">
+                    <span>Fuji Velvia 100</span>
+                    <span class="preset-speed">ISO 100</span>
+                </button>
+                <button class="preset-btn" data-preset="provia100f">
+                    <span>Fuji Provia 100F</span>
+                    <span class="preset-speed">ISO 100</span>
+                </button>
+                <button class="preset-btn" data-preset="ektachrome100">
+                    <span>Kodak Ektachrome 100</span>
+                    <span class="preset-speed">ISO 100</span>
+                </button>
+            </div>
+
+            <div class="preset-section">
+                <h3>Black & White</h3>
+                <button class="preset-btn" data-preset="trix400">
+                    <span>Kodak Tri-X 400</span>
+                    <span class="preset-speed">ISO 400</span>
+                </button>
+                <button class="preset-btn" data-preset="hp5">
+                    <span>Ilford HP5 Plus</span>
+                    <span class="preset-speed">ISO 400</span>
+                </button>
+                <button class="preset-btn" data-preset="tmax400">
+                    <span>Kodak T-Max 400</span>
+                    <span class="preset-speed">ISO 400</span>
+                </button>
+                <button class="preset-btn" data-preset="pan400">
+                    <span>Ilford Pan 400</span>
+                    <span class="preset-speed">ISO 400</span>
+                </button>
+            </div>
+
+            <div class="preset-section">
+                <h3>Special Effects</h3>
+                <button class="preset-btn" data-preset="cinestill800t">
+                    <span>CineStill 800T</span>
+                    <span class="preset-speed">ISO 800</span>
+                </button>
+                <button class="preset-btn" data-preset="cinestill50d">
+                    <span>CineStill 50D</span>
+                    <span class="preset-speed">ISO 50</span>
+                </button>
+                <button class="preset-btn" data-preset="lomochrome">
+                    <span>Lomochrome Purple</span>
+                    <span class="preset-speed">ISO 400</span>
+                </button>
+            </div>
+
+            <button class="btn" id="downloadAllBtn" style="width: 100%; margin: 15px 0 0 0;">
+                Download All Selected
+            </button>
+        </div>
+
+        <div class="main-content">
+            <div class="film-description" id="filmDescription">
+                <h2>Select a Film Stock</h2>
+                <p style="color: #888;">Choose one or multiple film stocks from the left to see details and generate XMP presets.</p>
+            </div>
+
+            <div id="selectedFilms" style="display: none; margin-bottom: 20px;">
+                <h3 style="color: #ff6b35; font-size: 14px; text-transform: uppercase;">Selected Films:</h3>
+                <div id="selectedList" style="font-size: 14px; color: #aaa;"></div>
+            </div>
+
+            <div id="adjustments" style="display: none; background: #2a2a2a; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
+                <h3 style="color: #ff6b35; margin-top: 0; font-size: 14px; text-transform: uppercase; margin-bottom: 20px;">Film Adjustments</h3>
+                
+                <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px;">
+                    <div class="control-group">
+                        <label>Push/Pull Processing <span class="slider-value" id="pushPullValue">0</span> stops</label>
+                        <input type="range" id="pushPull" min="-2" max="2" step="0.5" value="0" style="width: 100%;">
+                        <div style="font-size: 11px; color: #666; margin-top: 5px;">Push: more contrast/grain. Pull: softer, muted</div>
+                    </div>
+
+                    <div class="control-group">
+                        <label>Grain Amount <span class="slider-value" id="grainValue">0</span></label>
+                        <input type="range" id="grain" min="0" max="100" step="5" value="0" style="width: 100%;">
+                        <div style="font-size: 11px; color: #666; margin-top: 5px;">Simulates film grain texture</div>
+                    </div>
+
+                    <div class="control-group">
+                        <label>Film Age/Expiration <span class="slider-value" id="expirationValue">Fresh</span></label>
+                        <input type="range" id="expiration" min="0" max="3" step="1" value="0" style="width: 100%;">
+                        <div style="font-size: 11px; color: #666; margin-top: 5px;">0: Fresh, 1: Slightly Aged, 2: Expired, 3: Very Expired</div>
+                    </div>
+
+                    <div class="control-group">
+                        <label>Cross Processing <span class="slider-value" id="crossProcessValue">Off</span></label>
+                        <input type="range" id="crossProcess" min="0" max="100" step="25" value="0" style="width: 100%;">
+                        <div style="font-size: 11px; color: #666; margin-top: 5px;">Simulates developing in wrong chemistry</div>
+                    </div>
+                </div>
+
+                <div style="margin-top: 15px; padding: 12px; background: #1a1a1a; border-radius: 6px; font-size: 13px; color: #888;">
+                    💡 <strong>Tip:</strong> These adjustments modify the base film characteristics. Experiment to create unique looks!
+                </div>
+            </div>
+
+            <button class="btn" id="generateBtn" disabled>Generate XMP Preset</button>
+            <button class="btn btn-secondary" id="generateCubeBtn" disabled>Generate .cube LUT</button>
+            <button class="btn btn-secondary" id="generateBothBtn" disabled>Generate Both (XMP + .cube)</button>
+
+            <div id="status" style="display: none;"></div>
+
+            <div class="info-box">
+                <h3>📋 How to Install in Lightroom</h3>
+                <p><strong>Method 1: Import via Lightroom (Recommended)</strong></p>
+                <p style="margin-left: 20px;">
+                    1. File → Import Develop Profiles and Presets<br>
+                    2. Select your downloaded .xmp file(s)<br>
+                    3. Find them in Presets panel under "User Presets"
+                </p>
+                <p><strong>Method 2: Manual Installation</strong></p>
+                <p style="margin-left: 20px;">
+                    • <strong>Windows:</strong> <code>C:\Users\[Name]\AppData\Roaming\Adobe\CameraRaw\Settings\</code><br>
+                    • <strong>Mac:</strong> <code>~/Library/Application Support/Adobe/CameraRaw/Settings/</code>
+                </p>
+                <p style="margin-top: 15px;">After installation, restart Lightroom and find your presets in the Presets panel. Apply them with one click!</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedFilms = new Set();
+        let currentFilm = null;
+
+        const filmStocks = {
+            portra400: {
+                name: "Kodak Portra 400",
+                description: "Professional portrait film known for its exceptional skin tone reproduction. Features natural colors with a slight warm bias, fine grain structure, and excellent exposure latitude. The go-to choice for wedding and portrait photographers worldwide.",
+                characteristics: {
+                    grain: "Fine",
+                    contrast: "Moderate-Low",
+                    saturation: "Natural",
+                    color: "Warm, Pink Cast"
+                },
+                settings: {
+                    temp: 8, tint: 2, exposure: 0, contrast: -5, highlights: -10, shadows: 15,
+                    whites: 0, blacks: 8, clarity: -5, vibrance: -5, saturation: -3,
+                    hueRed: 0, hueOrange: 0, hueYellow: 0, hueGreen: 0, hueAqua: 0, hueBlue: 0, huePurple: 0, hueMagenta: 2,
+                    satRed: 0, satOrange: 0, satYellow: 0, satGreen: 0, satAqua: 0, satBlue: 0, satPurple: 0, satMagenta: 0,
+                    lumRed: 0, lumOrange: 5, lumYellow: 0, lumGreen: 0, lumAqua: 0, lumBlue: 0, lumPurple: 0, lumMagenta: 0
+                }
+            },
+            portra160: {
+                name: "Kodak Portra 160",
+                description: "The finest grain in the Portra family with incredibly accurate color reproduction. Ideal for studio work, fashion, and commercial photography where detail is paramount. Slightly cooler than Portra 400 with enhanced skin tone accuracy.",
+                characteristics: {
+                    grain: "Ultra Fine",
+                    contrast: "Moderate",
+                    saturation: "Natural-Low",
+                    color: "Neutral-Warm"
+                },
+                settings: {
+                    temp: 5, tint: 0, exposure: 0, contrast: 0, highlights: -8, shadows: 12,
+                    whites: 0, blacks: 5, clarity: -3, vibrance: -8, saturation: -5,
+                    hueRed: 0, hueOrange: 0, hueYellow: 0, hueGreen: 0, hueAqua: 0, hueBlue: 0, huePurple: 0, hueMagenta: 0,
+                    satRed: 0, satOrange: 0, satYellow: 0, satGreen: 0, satAqua: 0, satBlue: 0, satPurple: 0, satMagenta: 0,
+                    lumRed: 0, lumOrange: 3, lumYellow: 0, lumGreen: 0, lumAqua: 0, lumBlue: 0, lumPurple: 0, lumMagenta: 0
+                }
+            },
+            portra800: {
+                name: "Kodak Portra 800",
+                description: "High-speed portrait film that maintains Portra's signature look even in challenging light. Warmer tones with more visible grain structure. Perfect for available light photography, indoor events, and moody portrait work.",
+                characteristics: {
+                    grain: "Moderate",
+                    contrast: "Low",
+                    saturation: "Natural",
+                    color: "Warm"
+                },
+                settings: {
+                    temp: 12, tint: 3, exposure: 0, contrast: -8, highlights: -15, shadows: 20,
+                    whites: 0, blacks: 12, clarity: -8, vibrance: -3, saturation: 0,
+                    hueRed: 0, hueOrange: 0, hueYellow: 0, hueGreen: 0, hueAqua: 0, hueBlue: 0, huePurple: 0, hueMagenta: 3,
+                    satRed: 0, satOrange: 0, satYellow: 0, satGreen: 0, satAqua: 0, satBlue: 0, satPurple: 0, satMagenta: 0,
+                    lumRed: 0, lumOrange: 8, lumYellow: 0, lumGreen: 0, lumAqua: 0, lumBlue: 0, lumPurple: 0, lumMagenta: 0
+                }
+            },
+            ektar100: {
+                name: "Kodak Ektar 100",
+                description: "World's finest grain color negative film with ultra-vivid saturation. Designed for landscape and commercial work where maximum sharpness and saturated colors are desired. High contrast with punchy blues and greens.",
+                characteristics: {
+                    grain: "Micro Fine",
+                    contrast: "High",
+                    saturation: "Very High",
+                    color: "Vivid, Punchy"
+                },
+                settings: {
+                    temp: 3, tint: -2, exposure: 0, contrast: 15, highlights: -5, shadows: -5,
+                    whites: 5, blacks: -5, clarity: 10, vibrance: 20, saturation: 15,
+                    hueRed: 2, hueOrange: 0, hueYellow: 0, hueGreen: -3, hueAqua: 0, hueBlue: 5, huePurple: 0, hueMagenta: 0,
+                    satRed: 10, satOrange: 5, satYellow: 8, satGreen: 15, satAqua: 10, satBlue: 20, satPurple: 0, satMagenta: 0,
+                    lumRed: 0, lumOrange: 0, lumYellow: 0, lumGreen: 0, lumAqua: 0, lumBlue: 0, lumPurple: 0, lumMagenta: 0
+                }
+            },
+            gold200: {
+                name: "Kodak Gold 200",
+                description: "Classic consumer film with warm, golden tones perfect for sunny day photography. Moderate contrast with a nostalgic feel. Popular for street photography and everyday snapshots. Creates that vintage summer aesthetic.",
+                characteristics: {
+                    grain: "Moderate",
+                    contrast: "Moderate",
+                    saturation: "High",
+                    color: "Warm, Golden"
+                },
+                settings: {
+                    temp: 18, tint: 5, exposure: 0, contrast: 5, highlights: -8, shadows: 8,
+                    whites: 0, blacks: 5, clarity: 0, vibrance: 10, saturation: 8,
+                    hueRed: 0, hueOrange: -5, hueYellow: -5, hueGreen: 0, hueAqua: 0, hueBlue: 0, huePurple: 0, hueMagenta: 0,
+                    satRed: 5, satOrange: 8, satYellow: 10, satGreen: 0, satAqua: 0, satBlue: -5, satPurple: 0, satMagenta: 0,
+                    lumRed: 0, lumOrange: 5, lumYellow: 5, lumGreen: 0, lumAqua: 0, lumBlue: 0, lumPurple: 0, lumMagenta: 0
+                }
+            },
+            ultramax400: {
+                name: "Kodak UltraMax 400",
+                description: "Affordable all-purpose consumer film with punchy colors and good versatility. Warm color balance with enhanced yellows and oranges. Great general-purpose film for everyday photography with character.",
+                characteristics: {
+                    grain: "Moderate-Visible",
+                    contrast: "Moderate-High",
+                    saturation: "High",
+                    color: "Warm"
+                },
+                settings: {
+                    temp: 15, tint: 3, exposure: 0, contrast: 8, highlights: -10, shadows: 12,
+                    whites: 0, blacks: 8, clarity: 0, vibrance: 12, saturation: 10,
+                    hueRed: 0, hueOrange: -3, hueYellow: -3, hueGreen: 0, hueAqua: 0, hueBlue: 0, huePurple: 0, hueMagenta: 0,
+                    satRed: 5, satOrange: 10, satYellow: 12, satGreen: 0, satAqua: 0, satBlue: 0, satPurple: 0, satMagenta: 0,
+                    lumRed: 0, lumOrange: 3, lumYellow: 3, lumGreen: 0, lumAqua: 0, lumBlue: 0, lumPurple: 0, lumMagenta: 0
+                }
+            },
+            superia400: {
+                name: "Fuji Superia 400",
+                description: "Fujifilm's consumer film with cooler blue-green color palette. More neutral than Kodak consumer stocks with good sharpness. Excellent shadow detail and subtle color rendition. Great for everyday photography.",
+                characteristics: {
+                    grain: "Moderate",
+                    contrast: "Moderate",
+                    saturation: "Moderate",
+                    color: "Cool, Blue-Green"
+                },
+                settings: {
+                    temp: -5, tint: -5, exposure: 0, contrast: 5, highlights: -5, shadows: 8,
+                    whites: 0, blacks: 5, clarity: 0, vibrance: 5, saturation: 3,
+                    hueRed: 0, hueOrange: 0, hueYellow: 0, hueGreen: 5, hueAqua: 5, hueBlue: 5, huePurple: 0, hueMagenta: 0,
+                    satRed: 0, satOrange: 0, satYellow: 0, satGreen: 5, satAqua: 8, satBlue: 10, satPurple: 0, satMagenta: 0,
+                    lumRed: 0, lumOrange: 0, lumYellow: 0, lumGreen: 0, lumAqua: 0, lumBlue: 0, lumPurple: 0, lumMagenta: 0
+                }
+            },
+            pro400h: {
+                name: "Fuji Pro 400H",
+                description: "Discontinued professional film beloved by wedding photographers. Characterized by soft, muted colors with a distinctive green-blue cast. Gentle contrast with beautiful skin tones. Creates dreamy, romantic images.",
+                characteristics: {
+                    grain: "Fine",
+                    contrast: "Low",
+                    saturation: "Muted",
+                    color: "Cool, Green-Blue"
+                },
+                settings: {
+                    temp: -10, tint: -8, exposure: 0, contrast: -10, highlights: -15, shadows: 20,
+                    whites: 0, blacks: 12, clarity: -10, vibrance: -10, saturation: -8,
+                    hueRed: 0, hueOrange: 0, hueYellow: 0, hueGreen: 8, hueAqua: 10, hueBlue: 5, huePurple: 0, hueMagenta: 0,
+                    satRed: -5, satOrange: -5, satYellow: -5, satGreen: 0, satAqua: 5, satBlue: 5, satPurple: 0, satMagenta: 0,
+                    lumRed: 0, lumOrange: 0, lumYellow: 0, lumGreen: 0, lumAqua: 0, lumBlue: 0, lumPurple: 0, lumMagenta: 0
+                }
+            },
+            velvia50: {
+                name: "Fuji Velvia 50",
+                description: "Legendary slide film with extremely saturated, vibrant colors. Deep blues, rich greens, and punchy reds make it the gold standard for landscape photography. High contrast with intense color saturation.",
+                characteristics: {
+                    grain: "Ultra Fine",
+                    contrast: "Very High",
+                    saturation: "Extremely High",
+                    color: "Vivid, Deep"
+                },
+                settings: {
+                    temp: 2, tint: -3, exposure: 0, contrast: 25, highlights: -20, shadows: -15,
+                    whites: 10, blacks: -15, clarity: 15, vibrance: 35, saturation: 25,
+                    hueRed: 5, hueOrange: 0, hueYellow: 0, hueGreen: -5, hueAqua: 0, hueBlue: 8, huePurple: 5, hueMagenta: 5,
+                    satRed: 20, satOrange: 15, satYellow: 15, satGreen: 25, satAqua: 20, satBlue: 30, satPurple: 20, satMagenta: 15,
+                    lumRed: 0, lumOrange: 0, lumYellow: 0, lumGreen: 0, lumAqua: 0, lumBlue: -5, lumPurple: 0, lumMagenta: 0
+                }
+            },
+            velvia100: {
+                name: "Fuji Velvia 100",
+                description: "Slightly less saturated than Velvia 50 but still incredibly punchy. Better highlight handling and exposure latitude. Excellent for landscapes with good dynamic range while maintaining vivid color.",
+                characteristics: {
+                    grain: "Ultra Fine",
+                    contrast: "High",
+                    saturation: "Very High",
+                    color: "Vivid"
+                },
+                settings: {
+                    temp: 3, tint: -2, exposure: 0, contrast: 20, highlights: -15, shadows: -10,
+                    whites: 8, blacks: -12, clarity: 12, vibrance: 30, saturation: 20,
+                    hueRed: 3, hueOrange: 0, hueYellow: 0, hueGreen: -3, hueAqua: 0, hueBlue: 5, huePurple: 3, hueMagenta: 3,
+                    satRed: 15, satOrange: 12, satYellow: 12, satGreen: 20, satAqua: 15, satBlue: 25, satPurple: 15, satMagenta: 12,
+                    lumRed: 0, lumOrange: 0, lumYellow: 0, lumGreen: 0, lumAqua: 0, lumBlue: -3, lumPurple: 0, lumMagenta: 0
+                }
+            },
+            provia100f: {
+                name: "Fuji Provia 100F",
+                description: "Professional slide film with accurate, neutral color reproduction. Good contrast without Velvia's extreme saturation. Excellent all-purpose transparency film for commercial and documentary work.",
+                characteristics: {
+                    grain: "Ultra Fine",
+                    contrast: "Moderate-High",
+                    saturation: "Moderate-High",
+                    color: "Neutral, Accurate"
+                },
+                settings: {
+                    temp: 0, tint: 0, exposure: 0, contrast: 12, highlights: -10, shadows: -5,
+                    whites: 5, blacks: -8, clarity: 8, vibrance: 12, saturation: 8,
+                    hueRed: 0, hueOrange: 0, hueYellow: 0, hueGreen: 0, hueAqua: 0, hueBlue: 0, huePurple: 0, hueMagenta: 0,
+                    satRed: 8, satOrange: 8, satYellow: 8, satGreen: 10, satAqua: 8, satBlue: 10, satPurple: 5, satMagenta: 5,
+                    lumRed: 0, lumOrange: 0, lumYellow: 0, lumGreen: 0, lumAqua: 0, lumBlue: 0, lumPurple: 0, lumMagenta: 0
+                }
+            },
+            ektachrome100: {
+                name: "Kodak Ektachrome 100",
+                description: "Recently re-released slide film with neutral-warm color balance. Fine grain and excellent sharpness. Classic transparency look with good color accuracy and moderate contrast.",
+                characteristics: {
+                    grain: "Very Fine",
+                    contrast: "Moderate-High",
+                    saturation: "Moderate-High",
+                    color: "Neutral-Warm"
+                },
+                settings: {
+                    temp: 5, tint: 0, exposure: 0, contrast: 15, highlights: -12, shadows: -8,
+                    whites: 5, blacks: -10, clarity: 10, vibrance: 15, saturation: 10,
+                    hueRed: 0, hueOrange: 0, hueYellow: 0, hueGreen: 0, hueAqua: 0, hueBlue: 0, huePurple: 0, hueMagenta: 0,
+                    satRed: 10, satOrange: 10, satYellow: 10, satGreen: 12, satAqua: 10, satBlue: 12, satPurple: 8, satMagenta: 8,
+                    lumRed: 0, lumOrange: 0, lumYellow: 0, lumGreen: 0, lumAqua: 0, lumBlue: 0, lumPurple: 0, lumMagenta: 0
+                }
+            },
+            trix400: {
+                name: "Kodak Tri-X 400",
+                description: "Iconic black and white film with classic grain structure and high contrast. Deep blacks and bright highlights. The standard for photojournalism and street photography for decades.",
+                characteristics: {
+                    grain: "Visible, Classic",
+                    contrast: "High",
+                    saturation: "B&W",
+                    color: "Neutral B&W"
+                },
+                settings: {
+                    temp: 0, tint: 0, exposure: 0, contrast: 20, highlights: -15, shadows: -10,
+                    whites: 10, blacks: -15, clarity: 10, vibrance: -100, saturation: -100,
+                    hueRed: 0, hueOrange: 0, hueYellow: 0, hueGreen: 0, hueAqua: 0, hueBlue: 0, huePurple: 0, hueMagenta: 0,
+                    satRed: 0, satOrange: 0, satYellow: 0, satGreen: 0, satAqua: 0, satBlue: 0, satPurple: 0, satMagenta: 0,
+                    lumRed: 0, lumOrange: 0, lumYellow: 0, lumGreen: 0, lumAqua: 0, lumBlue: 0, lumPurple: 0, lumMagenta: 0
+                }
+            },
+            hp5: {
+                name: "Ilford HP5 Plus",
+                description: "Classic British black and white film with smooth grain and rich tonality. Less contrasty than Tri-X with better shadow detail. Versatile film with excellent latitude.",
+                characteristics: {
+                    grain: "Moderate, Smooth",
+                    contrast: "Moderate-High",
+                    saturation: "B&W",
+                    color: "Neutral B&W"
+                },
+                settings: {
+                    temp: 0, tint: 0, exposure: 0, contrast: 15, highlights: -10, shadows: 5,
+                    whites: 5, blacks: -10, clarity: 5, vibrance: -100, saturation: -100,
+                    hueRed: 0, hueOrange: 0, hueYellow: 0, hueGreen: 0, hueAqua: 0, hueBlue: 0, huePurple: 0, hueMagenta: 0,
+                    satRed: 0, satOrange: 0, satYellow: 0, satGreen: 0, satAqua: 0, satBlue: 0, satPurple: 0, satMagenta: 0,
+                    lumRed: 0, lumOrange: 0, lumYellow: 0, lumGreen: 0, lumAqua: 0, lumBlue: 0, lumPurple: 0, lumMagenta: 0
+                }
+            },
+            tmax400: {
+                name: "Kodak T-Max 400",
+                description: "Modern tabular grain black and white film. Very fine grain for 400 speed with high sharpness. Excellent tonal range with smooth gradation.",
+                characteristics: {
+                    grain: "Fine, Modern",
+                    contrast: "Moderate-High",
+                    saturation: "B&W",
+                    color: "Neutral B&W"
+                },
+                settings: {
+                    temp: 0, tint: 0, exposure: 0, contrast: 18, highlights: -12, shadows: -5,
+                    whites: 8, blacks: -12, clarity: 8, vibrance: -100, saturation: -100,
+                    hueRed: 0, hueOrange: 0, hueYellow: 0, hueGreen: 0, hueAqua: 0, hueBlue: 0, huePurple: 0, hueMagenta: 0,
+                    satRed: 0, satOrange: 0, satYellow: 0, satGreen: 0, satAqua: 0, satBlue: 0, satPurple: 0, satMagenta: 0,
+                    lumRed: 0, lumOrange: 0, lumYellow: 0, lumGreen: 0, lumAqua: 0, lumBlue: 0, lumPurple: 0, lumMagenta: 0
+                }
+            },
+            pan400: {
+                name: "Ilford Pan 400",
+                description: "Versatile black and white film with medium contrast and fine grain. Excellent for general purpose photography with good tonal range.",
+                characteristics: {
+                    grain: "Fine-Moderate",
+                    contrast: "Moderate",
+                    saturation: "B&W",
+                    color: "Neutral B&W"
+                },
+                settings: {
+                    temp: 0, tint: 0, exposure: 0, contrast: 12, highlights: -8, shadows: 0,
+                    whites: 5, blacks: -8, clarity: 3, vibrance: -100, saturation: -100,
+                    hueRed: 0, hueOrange: 0, hueYellow: 0, hueGreen: 0, hueAqua: 0, hueBlue: 0, huePurple: 0, hueMagenta: 0,
+                    satRed: 0, satOrange: 0, satYellow: 0, satGreen: 0, satAqua: 0, satBlue: 0, satPurple: 0, satMagenta: 0,
+                    lumRed: 0, lumOrange: 0, lumYellow: 0, lumGreen: 0, lumAqua: 0, lumBlue: 0, lumPurple: 0, lumMagenta: 0
+                }
+            },
+            cinestill800t: {
+                name: "CineStill 800T",
+                description: "Motion picture film adapted for still photography. Tungsten balanced with warm tones and prominent red halation around highlights. Cinematic look perfect for night photography.",
+                characteristics: {
+                    grain: "Visible",
+                    contrast: "Moderate",
+                    saturation: "Moderate-High",
+                    color: "Warm, Tungsten"
+                },
+                settings: {
+                    temp: 20, tint: 5, exposure: 0, contrast: 5, highlights: -15, shadows: 15,
+                    whites: 0, blacks: 10, clarity: -5, vibrance: 10, saturation: 8,
+                    hueRed: -5, hueOrange: -5, hueYellow: 0, hueGreen: 0, hueAqua: 5, hueBlue: 10, huePurple: 0, hueMagenta: 0,
+                    satRed: 15, satOrange: 10, satYellow: 5, satGreen: 0, satAqua: 5, satBlue: 10, satPurple: 5, satMagenta: 5,
+                    lumRed: 0, lumOrange: 0, lumYellow: 0, lumGreen: 0, lumAqua: 0, lumBlue: -5, lumPurple: 0, lumMagenta: 0
+                }
+            },
+            cinestill50d: {
+                name: "CineStill 50D",
+                description: "Daylight-balanced cinema film with fine grain and natural colors. Subtle halation effects with excellent sharpness. Great for portraits and general photography with cinematic character.",
+                characteristics: {
+                    grain: "Fine",
+                    contrast: "Moderate",
+                    saturation: "Natural",
+                    color: "Neutral-Warm"
+                },
+                settings: {
+                    temp: 5, tint: 0, exposure: 0, contrast: 8, highlights: -10, shadows: 10,
+                    whites: 0, blacks: 5, clarity: 5, vibrance: 5, saturation: 3,
+                    hueRed: 0, hueOrange: 0, hueYellow: 0, hueGreen: 0, hueAqua: 0, hueBlue: 0, huePurple: 0, hueMagenta: 0,
+                    satRed: 5, satOrange: 5, satYellow: 3, satGreen: 0, satAqua: 0, satBlue: 5, satPurple: 0, satMagenta: 0,
+                    lumRed: 0, lumOrange: 0, lumYellow: 0, lumGreen: 0, lumAqua: 0, lumBlue: 0, lumPurple: 0, lumMagenta: 0
+                }
+            },
+            lomochrome: {
+                name: "Lomochrome Purple",
+                description: "Experimental film that shifts greens to purple and yellows to pink. Unique, unpredictable color palette with creative artistic effects. Popular for experimental and creative photography.",
+                characteristics: {
+                    grain: "Moderate",
+                    contrast: "Moderate-High",
+                    saturation: "High",
+                    color: "Purple-Pink Shift"
+                },
+                settings: {
+                    temp: 0, tint: 15, exposure: 0, contrast: 10, highlights: -8, shadows: 8,
+                    whites: 0, blacks: 5, clarity: 0, vibrance: 20, saturation: 15,
+                    hueRed: 10, hueOrange: 15, hueYellow: 20, hueGreen: 40, hueAqua: 30, hueBlue: 15, huePurple: 0, hueMagenta: -10,
+                    satRed: 10, satOrange: 10, satYellow: 15, satGreen: -20, satAqua: 10, satBlue: 15, satPurple: 25, satMagenta: 20,
+                    lumRed: 0, lumOrange: 0, lumYellow: 0, lumGreen: -10, lumAqua: 0, lumBlue: 0, lumPurple: 5, lumMagenta: 5
+                }
+            }
+        };
+
+        const presetBtns = document.querySelectorAll('.preset-btn');
+        presetBtns.forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const preset = btn.dataset.preset;
+                
+                if (e.ctrlKey || e.metaKey) {
+                    // Multi-select mode
+                    if (selectedFilms.has(preset)) {
+                        selectedFilms.delete(preset);
+                        btn.classList.remove('active');
+                    } else {
+                        selectedFilms.add(preset);
+                        btn.classList.add('active');
+                    }
+                    updateSelectedDisplay();
+                } else {
+                    // Single select mode
+                    selectedFilms.clear();
+                    presetBtns.forEach(b => b.classList.remove('active'));
+                    selectedFilms.add(preset);
+                    btn.classList.add('active');
+                    currentFilm = preset;
+                    displayFilmInfo(preset);
+                }
+
+                document.getElementById('generateBtn').disabled = selectedFilms.size === 0;
+                document.getElementById('generateCubeBtn').disabled = selectedFilms.size === 0;
+                document.getElementById('generateBothBtn').disabled = selectedFilms.size === 0;
+                document.getElementById('downloadAllBtn').disabled = selectedFilms.size === 0;
+                document.getElementById('adjustments').style.display = selectedFilms.size > 0 ? 'block' : 'none';
+            });
+        });
+
+        // Adjustment sliders
+        const adjustmentSliders = {
+            pushPull: document.getElementById('pushPull'),
+            grain: document.getElementById('grain'),
+            expiration: document.getElementById('expiration'),
+            crossProcess: document.getElementById('crossProcess')
+        };
+
+        adjustmentSliders.pushPull.oninput = function() {
+            const val = parseFloat(this.value);
+            document.getElementById('pushPullValue').textContent = val > 0 ? `+${val}` : val;
+        };
+
+        adjustmentSliders.grain.oninput = function() {
+            document.getElementById('grainValue').textContent = this.value;
+        };
+
+        adjustmentSliders.expiration.oninput = function() {
+            const labels = ['Fresh', 'Slightly Aged', 'Expired', 'Very Expired'];
+            document.getElementById('expirationValue').textContent = labels[this.value];
+        };
+
+        adjustmentSliders.crossProcess.oninput = function() {
+            const val = this.value;
+            const label = val == 0 ? 'Off' : val == 25 ? 'Subtle' : val == 50 ? 'Moderate' : val == 75 ? 'Strong' : 'Extreme';
+            document.getElementById('crossProcessValue').textContent = label;
+        };
+
+        function updateSelectedDisplay() {
+            const container = document.getElementById('selectedFilms');
+            const list = document.getElementById('selectedList');
+            
+            if (selectedFilms.size > 1) {
+                container.style.display = 'block';
+                list.innerHTML = Array.from(selectedFilms).map(id => filmStocks[id].name).join(', ');
+            } else if (selectedFilms.size === 1) {
+                container.style.display = 'none';
+                currentFilm = Array.from(selectedFilms)[0];
+                displayFilmInfo(currentFilm);
+            } else {
+                container.style.display = 'none';
+            }
+        }
+
+        function displayFilmInfo(presetId) {
+            const film = filmStocks[presetId];
+            const desc = document.getElementById('filmDescription');
+            
+            desc.innerHTML = `
+                <h2>${film.name}</h2>
+                <p>${film.description}</p>
+                <div class="characteristics">
+                    <div class="char-item">
+                        <div class="char-label">Grain</div>
+                        <div class="char-value">${film.characteristics.grain}</div>
+                    </div>
+                    <div class="char-item">
+                        <div class="char-label">Contrast</div>
+                        <div class="char-value">${film.characteristics.contrast}</div>
+                    </div>
+                    <div class="char-item">
+                        <div class="char-label">Saturation</div>
+                        <div class="char-value">${film.characteristics.saturation}</div>
+                    </div>
+                    <div class="char-item">
+                        <div class="char-label">Color</div>
+                        <div class="char-value">${film.characteristics.color}</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        document.getElementById('generateBtn').addEventListener('click', () => {
+            if (selectedFilms.size === 1) {
+                const filmId = Array.from(selectedFilms)[0];
+                generateAndDownload(filmId, 'xmp');
+            } else {
+                downloadAll('xmp');
+            }
+        });
+
+        document.getElementById('generateCubeBtn').addEventListener('click', () => {
+            if (selectedFilms.size === 1) {
+                const filmId = Array.from(selectedFilms)[0];
+                generateAndDownload(filmId, 'cube');
+            } else {
+                downloadAll('cube');
+            }
+        });
+
+        document.getElementById('generateBothBtn').addEventListener('click', () => {
+            if (selectedFilms.size === 1) {
+                const filmId = Array.from(selectedFilms)[0];
+                generateAndDownload(filmId, 'xmp');
+                setTimeout(() => generateAndDownload(filmId, 'cube'), 200);
+            } else {
+                downloadAll('both');
+            }
+        });
+
+        document.getElementById('downloadAllBtn').addEventListener('click', () => downloadAll('xmp'));
+
+        function downloadAll(format) {
+            const count = selectedFilms.size;
+            let downloaded = 0;
+            
+            selectedFilms.forEach(filmId => {
+                setTimeout(() => {
+                    if (format === 'both') {
+                        generateAndDownload(filmId, 'xmp');
+                        setTimeout(() => generateAndDownload(filmId, 'cube'), 100);
+                    } else {
+                        generateAndDownload(filmId, format);
+                    }
+                    downloaded++;
+                    if (downloaded === count) {
+                        const formatText = format === 'both' ? 'XMP and .cube files' : format === 'xmp' ? 'XMP presets' : '.cube LUTs';
+                        showStatus(`Successfully generated ${count} ${formatText}!`);
+                    }
+                }, downloaded * 300);
+            });
+        }
+
+        function generateAndDownload(filmId, format) {
+            const film = filmStocks[filmId];
+            if (format === 'xmp') {
+                const xmp = generateXMP(film);
+                downloadXMP(xmp, `${film.name.replace(/\s+/g, '_')}.xmp`);
+            } else if (format === 'cube') {
+                const cube = generateCube(film);
+                downloadCube(cube, `${film.name.replace(/\s+/g, '_')}.cube`);
+            }
+        }
+
+        function generateXMP(film) {
+            const s = { ...film.settings };
+            
+            // Get adjustment values
+            const pushPull = parseFloat(adjustmentSliders.pushPull.value);
+            const grainAmount = parseInt(adjustmentSliders.grain.value);
+            const expiration = parseInt(adjustmentSliders.expiration.value);
+            const crossProcess = parseInt(adjustmentSliders.crossProcess.value) / 100;
+
+            // Apply push/pull processing
+            if (pushPull !== 0) {
+                // Push (+): increase contrast, exposure, grain effect
+                // Pull (-): decrease contrast, exposure, soften
+                s.exposure += pushPull * 0.3;
+                s.contrast += pushPull * 10;
+                s.highlights += pushPull * -5;
+                s.shadows += pushPull * -8;
+                s.blacks += pushPull * -5;
+                s.clarity += pushPull * 5;
+                s.saturation += pushPull * 5;
+                // Grain is applied separately below
+            }
+
+            // Apply expiration effects
+            if (expiration > 0) {
+                // Expired film: green/cyan shadows, reduced contrast, color shifts, haze
+                const expFactor = expiration / 3;
+                
+                // Green cast in shadows (characteristic of expired film)
+                s.shadows += expFactor * 15;
+                s.blacks += expFactor * 20;
+                
+                // Overall contrast reduction
+                s.contrast -= expFactor * 15;
+                
+                // Fade/haze effect
+                s.blacks += expFactor * 15;
+                s.dehaze = -expFactor * 30;
+                
+                // Color shifts - greens and cyans in shadows
+                s.hueGreen += expFactor * 10;
+                s.hueAqua += expFactor * 15;
+                s.satGreen -= expFactor * 10;
+                
+                // Reduced overall saturation
+                s.saturation -= expFactor * 15;
+                s.vibrance -= expFactor * 10;
+                
+                // Temperature shift (often cooler)
+                s.temp -= expFactor * 10;
+                s.tint += expFactor * 8;
+            }
+
+            // Apply cross-processing
+            if (crossProcess > 0) {
+                // Cross-process: high contrast, shifted colors, unusual hues
+                s.contrast += crossProcess * 25;
+                s.saturation += crossProcess * 20;
+                s.vibrance += crossProcess * 15;
+                
+                // Characteristic color shifts
+                s.hueRed += crossProcess * 15;
+                s.hueYellow += crossProcess * -20;
+                s.hueGreen += crossProcess * 10;
+                s.hueBlue += crossProcess * -15;
+                s.hueCyan = (s.hueCyan || 0) + crossProcess * 20;
+                
+                // Increased saturation in specific channels
+                s.satBlue += crossProcess * 25;
+                s.satYellow += crossProcess * 20;
+                s.satCyan = (s.satCyan || 0) + crossProcess * 30;
+                
+                // Crushed blacks, blown highlights
+                s.blacks -= crossProcess * 20;
+                s.whites += crossProcess * 15;
+            }
+
+            // Ensure dehaze exists
+            if (!s.dehaze) s.dehaze = 0;
+
+            return `<x:xmpmeta xmlns:x="adobe:ns:meta/" x:xmptk="Adobe XMP Core 7.0-c000 1.000000, 0000/00/00-00:00:00">
+  <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+    <rdf:Description rdf:about=""
+      xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/">
+      <crs:Version>15.1</crs:Version>
+      <crs:ProcessVersion>11.0</crs:ProcessVersion>
+      <crs:WhiteBalance>Custom</crs:WhiteBalance>
+      <crs:Temperature>${Math.round(s.temp)}</crs:Temperature>
+      <crs:Tint>${Math.round(s.tint)}</crs:Tint>
+      <crs:Exposure2012>${s.exposure.toFixed(2)}</crs:Exposure2012>
+      <crs:Contrast2012>${Math.round(s.contrast)}</crs:Contrast2012>
+      <crs:Highlights2012>${Math.round(s.highlights)}</crs:Highlights2012>
+      <crs:Shadows2012>${Math.round(s.shadows)}</crs:Shadows2012>
+      <crs:Whites2012>${Math.round(s.whites)}</crs:Whites2012>
+      <crs:Blacks2012>${Math.round(s.blacks)}</crs:Blacks2012>
+      <crs:Texture>0</crs:Texture>
+      <crs:Clarity2012>${Math.round(s.clarity)}</crs:Clarity2012>
+      <crs:Dehaze>${Math.round(s.dehaze)}</crs:Dehaze>
+      <crs:Vibrance>${Math.round(s.vibrance)}</crs:Vibrance>
+      <crs:Saturation>${Math.round(s.saturation)}</crs:Saturation>
+      <crs:ParametricShadows>0</crs:ParametricShadows>
+      <crs:ParametricDarks>0</crs:ParametricDarks>
+      <crs:ParametricLights>0</crs:ParametricLights>
+      <crs:ParametricHighlights>0</crs:ParametricHighlights>
+      <crs:ParametricShadowSplit>25</crs:ParametricShadowSplit>
+      <crs:ParametricMidtoneSplit>50</crs:ParametricMidtoneSplit>
+      <crs:ParametricHighlightSplit>75</crs:ParametricHighlightSplit>
+      <crs:Sharpness>40</crs:Sharpness>
+      <crs:SharpenRadius>+1.0</crs:SharpenRadius>
+      <crs:SharpenDetail>25</crs:SharpenDetail>
+      <crs:SharpenEdgeMasking>0</crs:SharpenEdgeMasking>
+      <crs:LuminanceSmoothing>0</crs:LuminanceSmoothing>
+      <crs:ColorNoiseReduction>25</crs:ColorNoiseReduction>
+      <crs:HueAdjustmentRed>${Math.round(s.hueRed)}</crs:HueAdjustmentRed>
+      <crs:HueAdjustmentOrange>${Math.round(s.hueOrange)}</crs:HueAdjustmentOrange>
+      <crs:HueAdjustmentYellow>${Math.round(s.hueYellow)}</crs:HueAdjustmentYellow>
+      <crs:HueAdjustmentGreen>${Math.round(s.hueGreen)}</crs:HueAdjustmentGreen>
+      <crs:HueAdjustmentAqua>${Math.round(s.hueAqua)}</crs:HueAdjustmentAqua>
+      <crs:HueAdjustmentBlue>${Math.round(s.hueBlue)}</crs:HueAdjustmentBlue>
+      <crs:HueAdjustmentPurple>${Math.round(s.huePurple)}</crs:HueAdjustmentPurple>
+      <crs:HueAdjustmentMagenta>${Math.round(s.hueMagenta)}</crs:HueAdjustmentMagenta>
+      <crs:SaturationAdjustmentRed>${Math.round(s.satRed)}</crs:SaturationAdjustmentRed>
+      <crs:SaturationAdjustmentOrange>${Math.round(s.satOrange)}</crs:SaturationAdjustmentOrange>
+      <crs:SaturationAdjustmentYellow>${Math.round(s.satYellow)}</crs:SaturationAdjustmentYellow>
+      <crs:SaturationAdjustmentGreen>${Math.round(s.satGreen)}</crs:SaturationAdjustmentGreen>
+      <crs:SaturationAdjustmentAqua>${Math.round(s.satAqua)}</crs:SaturationAdjustmentAqua>
+      <crs:SaturationAdjustmentBlue>${Math.round(s.satBlue)}</crs:SaturationAdjustmentBlue>
+      <crs:SaturationAdjustmentPurple>${Math.round(s.satPurple)}</crs:SaturationAdjustmentPurple>
+      <crs:SaturationAdjustmentMagenta>${Math.round(s.satMagenta)}</crs:SaturationAdjustmentMagenta>
+      <crs:LuminanceAdjustmentRed>${Math.round(s.lumRed)}</crs:LuminanceAdjustmentRed>
+      <crs:LuminanceAdjustmentOrange>${Math.round(s.lumOrange)}</crs:LuminanceAdjustmentOrange>
+      <crs:LuminanceAdjustmentYellow>${Math.round(s.lumYellow)}</crs:LuminanceAdjustmentYellow>
+      <crs:LuminanceAdjustmentGreen>${Math.round(s.lumGreen)}</crs:LuminanceAdjustmentGreen>
+      <crs:LuminanceAdjustmentAqua>${Math.round(s.lumAqua)}</crs:LuminanceAdjustmentAqua>
+      <crs:LuminanceAdjustmentBlue>${Math.round(s.lumBlue)}</crs:LuminanceAdjustmentBlue>
+      <crs:LuminanceAdjustmentPurple>${Math.round(s.lumPurple)}</crs:LuminanceAdjustmentPurple>
+      <crs:LuminanceAdjustmentMagenta>${Math.round(s.lumMagenta)}</crs:LuminanceAdjustmentMagenta>
+      <crs:SplitToningShadowHue>${expiration > 0 ? Math.round(120 + expiration * 10) : 0}</crs:SplitToningShadowHue>
+      <crs:SplitToningShadowSaturation>${expiration > 0 ? Math.round(expiration * 15) : 0}</crs:SplitToningShadowSaturation>
+      <crs:SplitToningHighlightHue>0</crs:SplitToningHighlightHue>
+      <crs:SplitToningHighlightSaturation>0</crs:SplitToningHighlightSaturation>
+      <crs:SplitToningBalance>0</crs:SplitToningBalance>
+      <crs:ColorGradeMidtoneHue>0</crs:ColorGradeMidtoneHue>
+      <crs:ColorGradeMidtoneSat>0</crs:ColorGradeMidtoneSat>
+      <crs:ColorGradeShadowLum>0</crs:ColorGradeShadowLum>
+      <crs:ColorGradeMidtoneLum>0</crs:ColorGradeMidtoneLum>
+      <crs:ColorGradeHighlightLum>0</crs:ColorGradeHighlightLum>
+      <crs:ColorGradeBlending>50</crs:ColorGradeBlending>
+      <crs:ColorGradeGlobalHue>0</crs:ColorGradeGlobalHue>
+      <crs:ColorGradeGlobalSat>0</crs:ColorGradeGlobalSat>
+      <crs:ColorGradeGlobalLum>0</crs:ColorGradeGlobalLum>
+      <crs:AutoLateralCA>0</crs:AutoLateralCA>
+      <crs:LensProfileEnable>0</crs:LensProfileEnable>
+      <crs:LensManualDistortionAmount>0</crs:LensManualDistortionAmount>
+      <crs:VignetteAmount>0</crs:VignetteAmount>
+      <crs:DefringePurpleAmount>0</crs:DefringePurpleAmount>
+      <crs:DefringePurpleHueLo>30</crs:DefringePurpleHueLo>
+      <crs:DefringePurpleHueHi>70</crs:DefringePurpleHueHi>
+      <crs:DefringeGreenAmount>0</crs:DefringeGreenAmount>
+      <crs:DefringeGreenHueLo>40</crs:DefringeGreenHueLo>
+      <crs:DefringeGreenHueHi>60</crs:DefringeGreenHueHi>
+      <crs:PerspectiveUpright>0</crs:PerspectiveUpright>
+      <crs:PerspectiveVertical>0</crs:PerspectiveVertical>
+      <crs:PerspectiveHorizontal>0</crs:PerspectiveHorizontal>
+      <crs:PerspectiveRotate>0.0</crs:PerspectiveRotate>
+      <crs:PerspectiveAspect>0</crs:PerspectiveAspect>
+      <crs:PerspectiveScale>100</crs:PerspectiveScale>
+      <crs:PerspectiveX>0.00</crs:PerspectiveX>
+      <crs:PerspectiveY>0.00</crs:PerspectiveY>
+      <crs:GrainAmount>${grainAmount}</crs:GrainAmount>
+      <crs:GrainSize>${Math.max(25, Math.min(100, 25 + grainAmount / 2))}</crs:GrainSize>
+      <crs:GrainFrequency>50</crs:GrainFrequency>
+      <crs:PostCropVignetteAmount>0</crs:PostCropVignetteAmount>
+      <crs:ShadowTint>0</crs:ShadowTint>
+      <crs:RedHue>0</crs:RedHue>
+      <crs:RedSaturation>0</crs:RedSaturation>
+      <crs:GreenHue>0</crs:GreenHue>
+      <crs:GreenSaturation>0</crs:GreenSaturation>
+      <crs:BlueHue>0</crs:BlueHue>
+      <crs:BlueSaturation>0</crs:BlueSaturation>
+      <crs:ConvertToGrayscale>False</crs:ConvertToGrayscale>
+      <crs:OverrideLookVignette>False</crs:OverrideLookVignette>
+      <crs:ToneCurveName2012>Linear</crs:ToneCurveName2012>
+      <crs:CameraProfile>Adobe Standard</crs:CameraProfile>
+      <crs:CameraProfileDigest>54650A341B5B5CCAE8442D0B43A92BCE</crs:CameraProfileDigest>
+      <crs:HasSettings>True</crs:HasSettings>
+      <crs:CropTop>0</crs:CropTop>
+      <crs:CropLeft>0</crs:CropLeft>
+      <crs:CropBottom>1</crs:CropBottom>
+      <crs:CropRight>1</crs:CropRight>
+      <crs:CropAngle>0</crs:CropAngle>
+      <crs:CropConstrainToWarp>0</crs:CropConstrainToWarp>
+      <crs:HasCrop>False</crs:HasCrop>
+      <crs:AlreadyApplied>True</crs:AlreadyApplied>
+    </rdf:Description>
+  </rdf:RDF>
+</x:xmpmeta>`;
+        }
+
+        function downloadXMP(content, filename) {
+            const blob = new Blob([content], { type: 'application/rdf+xml' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function generateCube(film) {
+            const s = { ...film.settings };
+            
+            // Apply adjustments (same as XMP)
+            const pushPull = parseFloat(adjustmentSliders.pushPull.value);
+            const grainAmount = parseInt(adjustmentSliders.grain.value);
+            const expiration = parseInt(adjustmentSliders.expiration.value);
+            const crossProcess = parseInt(adjustmentSliders.crossProcess.value) / 100;
+
+            applyAdjustmentsToSettings(s, pushPull, grainAmount, expiration, crossProcess);
+
+            const cubeSize = 33;
+            let cubeContent = `TITLE "${film.name}"\n`;
+            cubeContent += `LUT_3D_SIZE ${cubeSize}\n\n`;
+
+            for (let b = 0; b < cubeSize; b++) {
+                for (let g = 0; g < cubeSize; g++) {
+                    for (let r = 0; r < cubeSize; r++) {
+                        const inputR = r / (cubeSize - 1);
+                        const inputG = g / (cubeSize - 1);
+                        const inputB = b / (cubeSize - 1);
+
+                        const output = applyFilmLUT(inputR, inputG, inputB, s, expiration);
+
+                        cubeContent += `${output.r.toFixed(6)} ${output.g.toFixed(6)} ${output.b.toFixed(6)}\n`;
+                    }
+                }
+            }
+
+            return cubeContent;
+        }
+
+        function applyAdjustmentsToSettings(s, pushPull, grainAmount, expiration, crossProcess) {
+            if (pushPull !== 0) {
+                s.exposure = (s.exposure || 0) + pushPull * 0.3;
+                s.contrast += pushPull * 10;
+                s.highlights += pushPull * -5;
+                s.shadows += pushPull * -8;
+                s.blacks += pushPull * -5;
+                s.clarity = (s.clarity || 0) + pushPull * 5;
+                s.saturation += pushPull * 5;
+            }
+
+            if (expiration > 0) {
+                const expFactor = expiration / 3;
+                s.shadows += expFactor * 15;
+                s.blacks += expFactor * 20;
+                s.contrast -= expFactor * 15;
+                s.hueGreen = (s.hueGreen || 0) + expFactor * 10;
+                s.hueAqua = (s.hueAqua || 0) + expFactor * 15;
+                s.saturation -= expFactor * 15;
+                s.temp = (s.temp || 0) - expFactor * 10;
+            }
+
+            if (crossProcess > 0) {
+                s.contrast += crossProcess * 25;
+                s.saturation += crossProcess * 20;
+                s.hueRed = (s.hueRed || 0) + crossProcess * 15;
+                s.hueYellow = (s.hueYellow || 0) + crossProcess * -20;
+                s.hueBlue = (s.hueBlue || 0) + crossProcess * -15;
+                s.satBlue = (s.satBlue || 0) + crossProcess * 25;
+                s.blacks -= crossProcess * 20;
+            }
+        }
+
+        function applyFilmLUT(r, g, b, settings, expiration) {
+            // Temperature adjustment
+            const temp = (settings.temp || 0) / 100;
+            r += temp * 0.05;
+            b -= temp * 0.03;
+
+            // Tint adjustment
+            const tint = (settings.tint || 0) / 100;
+            g += tint * 0.03;
+
+            // Exposure
+            const exposure = Math.pow(2, settings.exposure || 0);
+            r *= exposure;
+            g *= exposure;
+            b *= exposure;
+
+            // Convert to luminance for tone adjustments
+            let lum = 0.299 * r + 0.587 * g + 0.114 * b;
+
+            // Contrast (S-curve)
+            const contrast = 1 + (settings.contrast || 0) / 100;
+            const applyContrast = (v) => {
+                v = (v - 0.5) * contrast + 0.5;
+                return v;
+            };
+            r = applyContrast(r);
+            g = applyContrast(g);
+            b = applyContrast(b);
+            lum = applyContrast(lum);
+
+            // Highlights/Shadows
+            const highlights = (settings.highlights || 0) / 200;
+            const shadows = (settings.shadows || 0) / 200;
+            if (lum > 0.7) {
+                const highlightAmt = (lum - 0.7) / 0.3;
+                r += highlights * highlightAmt;
+                g += highlights * highlightAmt;
+                b += highlights * highlightAmt;
+            }
+            if (lum < 0.3) {
+                const shadowAmt = (0.3 - lum) / 0.3;
+                r += shadows * shadowAmt;
+                g += shadows * shadowAmt;
+                b += shadows * shadowAmt;
+            }
+
+            // Blacks lift
+            const blacksLift = (settings.blacks || 0) / 500;
+            r = r * (1 - Math.abs(blacksLift)) + (blacksLift > 0 ? blacksLift : 0);
+            g = g * (1 - Math.abs(blacksLift)) + (blacksLift > 0 ? blacksLift : 0);
+            b = b * (1 - Math.abs(blacksLift)) + (blacksLift > 0 ? blacksLift : 0);
+
+            // Saturation
+            const sat = 1 + (settings.saturation || 0) / 100;
+            const gray = lum;
+            r = gray + (r - gray) * sat;
+            g = gray + (g - gray) * sat;
+            b = gray + (b - gray) * sat;
+
+            // Vibrance (affects less saturated colors more)
+            const vib = (settings.vibrance || 0) / 100;
+            if (vib !== 0) {
+                const maxRGB = Math.max(r, g, b);
+                const minRGB = Math.min(r, g, b);
+                const currentSat = maxRGB - minRGB;
+                const vibAmt = (1 - currentSat) * vib;
+                r = gray + (r - gray) * (1 + vibAmt);
+                g = gray + (g - gray) * (1 + vibAmt);
+                b = gray + (b - gray) * (1 + vibAmt);
+            }
+
+            // Expired film green shadows
+            if (expiration > 0 && lum < 0.4) {
+                const expFactor = expiration / 3;
+                const shadowAmt = (0.4 - lum) / 0.4;
+                g += expFactor * shadowAmt * 0.15;
+                b += expFactor * shadowAmt * 0.1;
+            }
+
+            // Clamp
+            r = Math.max(0, Math.min(1, r));
+            g = Math.max(0, Math.min(1, g));
+            b = Math.max(0, Math.min(1, b));
+
+            return { r, g, b };
+        }
+
+        function downloadCube(content, filename) {
+            const blob = new Blob([content], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function showStatus(message) {
+            const status = document.getElementById('status');
+            status.innerHTML = message;
+            status.style.display = 'block';
+            setTimeout(() => {
+                status.style.display = 'none';
+            }, 4000);
+        }
+    </script>
+</body>
+</html>
